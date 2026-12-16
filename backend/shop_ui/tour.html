@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>QU Virtual Store Tour</title>
+  <style>
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #111;
+    }
+
+    .tour {
+      position: fixed;
+      /* Crop opposite edges equally so LiveTour's dialogs share the viewport center. */
+      --crop-y: 224px;
+      --crop-x: 52px;
+      top: calc(-1 * var(--crop-y));
+      left: calc(-1 * var(--crop-x));
+      display: block;
+      width: calc(100% + 2 * var(--crop-x));
+      height: calc(100% + 2 * var(--crop-y));
+      border: 0;
+    }
+
+    .tour-controls {
+      position: fixed;
+      z-index: 1;
+      inset: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+        env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+      pointer-events: none;
+    }
+
+    .tour-controls > * {
+      pointer-events: auto;
+    }
+    body { font: 16px/1.5 system-ui, sans-serif; color: #232922; }
+    button, input { font: inherit; }
+    button { cursor: pointer; }
+    #help { margin: 14px; border: 1px solid #bbb; border-radius: 50%; width: 44px; height: 44px; background: white; color: #24342b; font-weight: bold; font-size: 22px; box-shadow: 0 2px 8px #0003; }
+    dialog { width: min(32rem, 86vw); max-height: 80dvh; overflow: auto; border: 0; border-radius: 16px; padding: 20px; box-sizing: border-box; box-shadow: 0 8px 40px #0005; }
+    dialog::backdrop { background: #12201866; }
+    header, form { display: flex; align-items: center; gap: 8px; }
+    header { justify-content: space-between; }
+    h2 { margin: 0; font-size: 20px; }
+    dialog button { border: 0; border-radius: 8px; padding: 7px 12px; }
+    form button { background: #254a35; color: white; }
+    input { flex: 1; min-width: 0; border: 1px solid #88948a; border-radius: 8px; padding: 8px; }
+    #answer { margin-block: 16px; }
+    .answer-summary {margin:0 0 10px;color:#425a4d;font-size:14px;font-weight:600}
+    .answer-styles {list-style:none;margin:0;padding:0;display:grid;gap:8px}
+    .answer-styles li {display:grid;gap:2px;padding:10px 14px;background:#f0f5f0;border-radius:10px;overflow-wrap:anywhere}
+    .answer-styles span {font-size:13px;color:#52695f;font-family:ui-monospace,monospace}
+    #answer h3 { font-size: 15px; margin: 0 0 8px; }
+    .location-list { margin: 0; }
+    .location-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; padding: 10px 0; border-top: 1px solid #dbe5dc; }
+    .location-views { display: flex; flex-wrap: wrap; align-content: start; gap: 4px; }
+    .location-views span { background: #edf4ee; color: #254a35; border-radius: 6px; padding: 2px 7px; font-size: 13px; font-weight: 600; }
+    .location-styles { margin: 0; overflow-wrap: anywhere; }
+    .location-styles ul { list-style: none; margin: 0; padding: 0; }
+    .location-styles li + li { margin-top: 4px; }
+    #mode,#leave,#views {border:0;border-radius:24px;background:#193e32;color:white;font-weight:650;padding:10px 17px}
+    #mode {position:absolute;top:14px;left:67px;height:44px;box-shadow:0 3px 14px #0003}
+    #quest {position:absolute;top:68px;left:14px;width:min(348px,100vw - 28px);box-sizing:border-box;background:#fffef9;border-radius:18px;padding:20px;box-shadow:0 10px 40px #0003;max-height:calc(100dvh - 100px);overflow:auto}
+    #quest small {color:#52695f;font-size:11px;letter-spacing:1px;font-weight:700;text-transform:uppercase}
+    #fold {border:0;background:transparent;font-size:20px}
+    #quest p {font-size:14px;margin:8px 0 14px}
+    #quest nav {display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:14px}
+    #quest nav a {color:#254a35}
+    #quest ol {list-style:none;padding:0;margin:12px 0}
+    #quest li {display:flex;gap:10px;align-items:center;border-top:1px solid #dedfd6;padding:10px 0;font-size:14px}
+    #quest li b {margin-left:auto;color:#28634c}
+    #views {position:absolute;left:50%;transform:translateX(-50%);top:14px;line-height:24px;font-size:14px;box-shadow:0 3px 14px #0003;pointer-events:none}
+    #leave {background:#8f3529}
+    #floor-plan {position:absolute;top:14px;right:14px}
+    #floor-plan summary {display:flex;align-items:center;gap:9px;box-sizing:border-box;height:44px;padding:0 14px;border-radius:24px;background:#193e32;color:white;font-size:14px;font-weight:650;cursor:pointer;list-style:none;box-shadow:0 3px 14px #0003}
+    #floor-plan summary::-webkit-details-marker {display:none}
+    #floor-plan summary::after {content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+    #floor-plan[open] summary::after {transform:translateY(2px) rotate(225deg)}
+    #floor-plan figure {position:absolute;top:54px;right:0;width:min(27rem, calc(100vw - 28px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));max-height:calc(100dvh - 82px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));overflow:auto;overscroll-behavior:contain;box-sizing:border-box;margin:0;padding:10px;border-radius:16px;background:#fffef9;box-shadow:0 10px 40px #0005}
+    #floor-plan img {display:block;width:100%;height:auto;border-radius:8px}
+    #floor-plan figcaption {padding:7px 4px 2px;color:#425a4d;font-size:13px}
+    @media(max-width:640px){
+      #mode,#views {padding:8px;font-size:13px}
+      #views {top:68px;left:auto;right:14px;transform:none}
+      .tour-controls:has(#floor-plan[open]) #views {visibility:hidden}
+    }
+    #quest [role=alert],#quest .over {color:#a83320}
+    #qa {width:min(58rem,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden}
+    #qa[open] {display:flex;flex-direction:column}
+    .qa-controls {flex:none;padding:clamp(12px,3vw,24px);border-bottom:1px solid #d6e2da;background:#f5f8f4}
+    .qa-controls form {margin-top:10px}
+    .qa-body {min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 clamp(12px,3vw,24px)}
+    #evidence {margin:0 0 22px;border-top:1px solid #d6e2da}
+    .proof-title {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:14px 0 10px}
+    .proof-title h3 {margin:0;font-size:18px}
+    .proof-switch {display:flex;gap:3px;padding:3px;border:1px solid #d6e2da;border-radius:10px;background:#f0f5f0}
+    .proof-switch button {padding:4px 12px;background:transparent;color:#254a35;font-size:14px}
+    .proof-switch button[aria-pressed="true"] {background:#254a35;color:white}
+    #evidence[data-format="graph"] .proof-details,
+    #evidence[data-format="details"] .proof-graph {display:none}
+    .graph-scroll {overflow:auto;margin:9px 0 5px;border:1px solid #e0e9e0;border-radius:10px;background:#f7faf6}
+    .graph-scroll:focus-visible {outline:2px solid #28634c;outline-offset:2px}
+    .graph-stage {position:relative;margin-inline:auto}
+    .graph-edges {position:absolute;inset:0;color:#577366;pointer-events:none}
+    .graph-edges .inferred {color:#685291;stroke-dasharray:5 4}
+    .graph-edges text {font:600 11px system-ui;fill:currentColor;stroke:#f7faf6;stroke-width:4px;paint-order:stroke;stroke-dasharray:none}
+    .graph-node {position:absolute;box-sizing:border-box;display:grid;align-content:center;gap:2px;padding:8px 10px;border:1px solid #b6cbbd;border-radius:9px;background:white;color:#203c30;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
+    .graph-node[data-type="Product style"] {background:#e6f1e8;border-color:#7aa087}
+    .graph-node small,.graph-node code {color:#52695f;font-size:11px}
+    .graph-node code {line-height:1.3}
+    .graph-legend {display:flex;flex-wrap:wrap;gap:6px 16px;color:#52695f;font-size:12px;margin-block:6px}
+    .graph-legend span::before {content:"";display:inline-block;width:19px;margin-right:5px;border-top:2px solid #577366;vertical-align:middle}
+    .graph-legend .inferred::before {border-top:2px dashed #685291}
+    .prefixes {font-size:13px;margin-bottom:10px}
+    .prefixes pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#edf3ed;border-radius:8px}
+    .proof {border:1px solid #d6e2da;border-radius:10px;margin-bottom:10px;padding:10px 12px}
+    .proof summary {cursor:pointer;font-weight:650;overflow-wrap:anywhere}
+    .proof h4 {font-size:14px;margin:12px 0 4px;color:#254a35}
+    .proof ol {list-style:none;margin:0;padding:0}
+    .proof li {padding:6px 0;border-top:1px solid #e1e9e1;font-size:14px}
+    .proof li small {display:block;color:#52695f;overflow-wrap:anywhere}
+    .rdf-statement {display:flex;flex-wrap:wrap;column-gap:.75em;font-size:14px;overflow-wrap:anywhere}
+    .rdf-statement span {min-width:0}
+    .rdf-statement span:nth-child(2) {font-weight:650;color:#254a35}
+    #entry {background:#fffcf4;color:#193e32;padding:clamp(22px,5vw,38px);max-height:92dvh;width:min(460px,92vw)}
+    #entry.menu::backdrop {background:radial-gradient(ellipse at 25% 0%,#38604d,#102d26 80%)}
+    #entry small {font-weight:750;letter-spacing:.16em;font-size:11px}
+    #entry h1 {font:normal clamp(34px,6vw,46px)/1.06 Georgia,serif;letter-spacing:-.035em;margin:18px 0 24px}
+    #entry button {display:block;width:100%;text-align:left;padding:16px 18px;background:#e7ede3;color:inherit;font-weight:700;margin-top:12px;border-radius:12px}
+    #entry button::after {content:"→";float:right;font-size:20px}
+    #entry button span {display:block;font-size:14px;font-weight:400;margin-top:4px}
+    #entry button::after {position:absolute;right:18px;top:12px}
+    #entry button {position:relative}
+    #entry #challenge,#entry #begin {background:#193e32;color:white}
+    #entry button:hover {box-shadow:0 0 0 2px #b69053}
+    #entry button:disabled {opacity:.6;cursor:wait}
+    #entry ul {padding:0;list-style:none}
+    #entry li {border-top:1px solid #d2dacf;padding:10px 0}
+    #entry li span {display:block;font-size:14px}
+    #entry [role=alert] {color:#a83320;margin-top:10px}
+    #entry [role=alert]:empty {display:none}
+  </style>
+</head>
+<body>
+  <iframe
+    class="tour"
+    title="QU Virtual Store Tour on iStaging"
+    data-src="https://livetour.istaging.com/e84397db-53dc-4636-8b6d-2806358dba72?index=1"
+    allow="gyroscope; accelerometer; loopback-network 'src'; local-network-access 'src'"
+    tabindex="-1"
+  ></iframe>
+  <div class="tour-controls" hidden>
+    <button id="help" aria-label="Ask about the store" aria-haspopup="dialog">?</button>
+    <button id="mode" aria-controls="quest" aria-expanded="false">Shopping mode ▾</button>
+    <span id="views" aria-live="polite">Start · 1F-13</span>
+    <details id="floor-plan">
+      <summary>Floor plan</summary>
+      <figure>
+        <img src="/assets/floor-plan-1f.png" width="1181" height="1181" alt="1F menswear floor plan showing the fitting room, checkout, stairs, and numbered viewpoints">
+        <figcaption>Red numbers mark viewpoints.</figcaption>
+      </figure>
+    </details>
+    <aside id="quest" hidden>
+      <header><small>QU / 1F · Shopping game</small><button id="fold" aria-label="Hide mission">✕</button></header>
+      <h2 id="goal">Free shopping</h2>
+
+      <ol id="tasks"></ol>
+      <p id="tip"></p>
+      <nav aria-label="Local shopping pages">
+        <a href="/links" target="_blank" rel="noopener">Catalog</a>
+        <a href="/cart" target="_blank" rel="noopener">Cart</a>
+        <a href="/fitting" target="_blank" rel="noopener">Fitting room</a>
+        <a href="/checkout" target="_blank" rel="noopener">Checkout</a>
+      </nav>
+      <button id="leave">Exit game</button>
+      <div role="alert"></div>
+    </aside>
+  </div>
+  <dialog id="qa" aria-labelledby="qa-title">
+    <div class="qa-controls">
+      <header><h2 id="qa-title">Ask about the store</h2><button id="close" aria-label="Close">✕</button></header>
+      <form><input id="question" autofocus required maxlength="300" aria-label="Your question" placeholder="Which tops are visible from camera view 1F-11?"><button>Ask</button></form>
+    </div>
+    <div class="qa-body">
+      <div id="answer" aria-live="polite"></div>
+      <section id="evidence" aria-labelledby="proof-title" data-format="graph" hidden>
+        <div class="proof-title">
+          <h3 id="proof-title">Reasoning</h3>
+          <div class="proof-switch" role="group" aria-label="Reasoning format">
+            <button type="button" data-format="graph" aria-pressed="true">Graph</button>
+            <button type="button" data-format="details" aria-pressed="false">Details</button>
+          </div>
+        </div>
+        <details class="prefixes proof-details"><summary>RDF prefixes</summary><pre></pre></details>
+        <div class="proofs"></div>
+      </section>
+    </div>
+  </dialog>
+  <dialog id="entry" class="menu" aria-labelledby="entryTitle">
+    <small>QU　 /　 VIRTUAL STORE　 ·　 1F-13</small>
+    <h1 id="entryTitle">Opening store…</h1>
+    <div id="choices" hidden>
+      <button id="free">Free shopping<span>Explore the store at your own pace.</span></button>
+      <button id="challenge">Mission mode<span>Find and buy one assigned product.</span></button>
+    </div>
+    <div id="brief" hidden>
+      <ul id="items"></ul>
+      <p id="rules"></p>
+      <button id="begin">Start shopping</button>
+    </div>
+    <div role="alert"></div>
+  </dialog>
+  <script src="/assets/tour.js"></script>
+</body>
+</html>

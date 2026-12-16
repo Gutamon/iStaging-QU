@@ -1,0 +1,31 @@
+# Publish the runnable project from this workspace. Add new release paths here.
+/*
+!/.gitignore
+!/README.md
+!/Restart-QU.command
+!/backend/
+!/READ/
+/READ/*
+!/READ/QU 賣場互動導覽.html
+!/QU 1F 賣場資料.xlsx
+!/男裝清單.xlsx
+!/SKU資料庫.xlsx
+!/全景圖/
+/全景圖/*
+!/全景圖/採用/
+/全景圖/採用/*
+!/全景圖/採用/1F產品位置對照.csv
+
+# Local settings, caches, and generated files.
+.DS_Store
+._*
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+~$*

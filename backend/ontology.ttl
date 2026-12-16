@@ -1,0 +1,70 @@
+@prefix qu: <https://example.org/qu-1f/> .
+@prefix schema: <https://schema.org/> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+
+<https://example.org/qu-1f/ontology> a owl:Ontology .
+<https://example.org/qu-1f/class/Style> a owl:Class ; rdfs:subClassOf schema:ProductGroup .
+<https://example.org/qu-1f/class/Variant> a owl:Class ; rdfs:subClassOf schema:Product ;
+    owl:disjointWith <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/class/Floor> a owl:Class ; rdfs:subClassOf schema:Place .
+<https://example.org/qu-1f/class/Zone> a owl:Class ; rdfs:subClassOf schema:Place .
+<https://example.org/qu-1f/class/DisplayPosition> a owl:Class ; rdfs:subClassOf schema:Place .
+<https://example.org/qu-1f/class/CameraView> a owl:Class .
+<https://example.org/qu-1f/class/Top> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/class/Bottoms> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/class/Outerwear> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/class/Accessory> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/class/Underwear> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/class/Footwear> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+
+qu:nameEn a owl:DatatypeProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/Style> ;
+    rdfs:range xsd:string .
+
+qu:displays a owl:ObjectProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/DisplayPosition> ;
+    rdfs:range <https://example.org/qu-1f/class/Style> ;
+    owl:inverseOf qu:displayedAt .
+qu:displayedAt a owl:ObjectProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/Style> ;
+    rdfs:range <https://example.org/qu-1f/class/DisplayPosition> .
+qu:inZone a owl:ObjectProperty ; rdfs:subPropertyOf schema:containedInPlace ;
+    rdfs:domain <https://example.org/qu-1f/class/DisplayPosition> ;
+    rdfs:range <https://example.org/qu-1f/class/Zone> .
+qu:onFloor a owl:ObjectProperty ; rdfs:subPropertyOf schema:containedInPlace ;
+    rdfs:domain <https://example.org/qu-1f/class/Zone> ;
+    rdfs:range <https://example.org/qu-1f/class/Floor> .
+qu:showsPosition a owl:ObjectProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/CameraView> ;
+    rdfs:range <https://example.org/qu-1f/class/DisplayPosition> ;
+    owl:inverseOf qu:shownBy .
+qu:shownBy a owl:ObjectProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/DisplayPosition> ;
+    rdfs:range <https://example.org/qu-1f/class/CameraView> .
+qu:showsStyle a owl:ObjectProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/CameraView> ;
+    rdfs:range <https://example.org/qu-1f/class/Style> ;
+    owl:propertyChainAxiom (qu:showsPosition qu:displays) .
+schema:hasVariant a owl:ObjectProperty ;
+    rdfs:domain schema:ProductGroup ;
+    rdfs:range schema:Product .
+qu:priceTWD a owl:DatatypeProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/Style> ;
+    rdfs:range xsd:integer .
+
+qu:DisplayPositionShape a sh:NodeShape ;
+    sh:targetClass <https://example.org/qu-1f/class/DisplayPosition> ;
+    sh:property [ sh:path qu:displays ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class <https://example.org/qu-1f/class/Style> ] ;
+    sh:property [ sh:path qu:inZone ; sh:minCount 1 ; sh:maxCount 1 ;
+        sh:class <https://example.org/qu-1f/class/Zone> ] .
+qu:VariantShape a sh:NodeShape ;
+    sh:targetClass <https://example.org/qu-1f/class/Variant> ;
+    sh:property [ sh:path [ sh:inversePath schema:hasVariant ] ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path schema:identifier ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path schema:color ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] ;
+    sh:property [ sh:path schema:size ; sh:datatype xsd:string ; sh:minCount 1 ; sh:maxCount 1 ] .

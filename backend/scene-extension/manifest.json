@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "QU Current View",
+  "version": "1.0.0",
+  "description": "Reports the active QU panorama to the local shopping game.",
+  "content_scripts": [{
+    "matches": ["https://livetour.istaging.com/e84397db-53dc-4636-8b6d-2806358dba72*"],
+    "js": ["scene.js"],
+    "all_frames": true
+  }]
+}
