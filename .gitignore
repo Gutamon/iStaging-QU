@@ -3,6 +3,7 @@
 !/.gitignore
 !/README.md
 !/Restart-QU.command
+!/Restart-QU.bat
 !/backend/
 !/READ/
 /READ/*
@@ -22,6 +23,7 @@
 .env
 .env.*
 .venv/
+.venv-win/
 __pycache__/
 *.py[cod]
 *.sqlite
