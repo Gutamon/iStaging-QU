@@ -62,14 +62,15 @@
     .location-styles { margin: 0; overflow-wrap: anywhere; }
     .location-styles ul { list-style: none; margin: 0; padding: 0; }
     .location-styles li + li { margin-top: 4px; }
+    .outfit-shared { background: #edf4ee; border-radius: 10px; padding: 10px 12px; margin-bottom: 12px; }
+    .outfit-shared h3, .outfit-heading { font-size: 15px; color: #254a35; margin: 12px 0 6px; }
+    .outfit-shared h3 { margin-top: 0; }
     #mode,#leave,#views {border:0;border-radius:24px;background:#193e32;color:white;font-weight:650;padding:10px 17px}
     #mode {position:absolute;top:14px;left:67px;height:44px;box-shadow:0 3px 14px #0003}
     #quest {position:absolute;top:68px;left:14px;width:min(348px,100vw - 28px);box-sizing:border-box;background:#fffef9;border-radius:18px;padding:20px;box-shadow:0 10px 40px #0003;max-height:calc(100dvh - 100px);overflow:auto}
     #quest small {color:#52695f;font-size:11px;letter-spacing:1px;font-weight:700;text-transform:uppercase}
     #fold {border:0;background:transparent;font-size:20px}
     #quest p {font-size:14px;margin:8px 0 14px}
-    #quest nav {display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 14px;font-size:14px}
-    #quest nav a {color:#254a35}
     #quest ol {list-style:none;padding:0;margin:12px 0}
     #quest li {display:flex;gap:10px;align-items:center;border-top:1px solid #dedfd6;padding:10px 0;font-size:14px}
     #quest li b {margin-left:auto;color:#28634c}
@@ -89,43 +90,135 @@
       .tour-controls:has(#floor-plan[open]) #views {visibility:hidden}
     }
     #quest [role=alert],#quest .over {color:#a83320}
-    #qa {width:min(58rem,calc(100vw - 24px));max-height:calc(100dvh - 32px);padding:0;overflow:hidden}
+    #qa {width:min(86rem,calc(100vw - 24px));height:min(54rem,calc(100dvh - 28px));max-height:calc(100dvh - 28px);margin:auto;padding:0;overflow:hidden;transition:width .24s cubic-bezier(.2,.7,.2,1)}
     #qa[open] {display:flex;flex-direction:column}
-    .qa-controls {flex:none;padding:clamp(12px,3vw,24px);border-bottom:1px solid #d6e2da;background:#f5f8f4}
-    .qa-controls form {margin-top:10px}
-    .qa-body {min-height:0;overflow:auto;overscroll-behavior:contain;padding:0 clamp(12px,3vw,24px)}
-    #evidence {margin:0 0 22px;border-top:1px solid #d6e2da}
-    .proof-title {display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;margin:14px 0 10px}
-    .proof-title h3 {margin:0;font-size:18px}
-    .proof-switch {display:flex;gap:3px;padding:3px;border:1px solid #d6e2da;border-radius:10px;background:#f0f5f0}
-    .proof-switch button {padding:4px 12px;background:transparent;color:#254a35;font-size:14px}
+    #qa.graph-collapsed {width:min(42rem,calc(100vw - 24px))}
+    #qa.graph-collapsed .qa-layout {grid-template-columns:1fr}
+    #qa.graph-collapsed .qa-pane-left {border-right:0}
+    #qa.graph-collapsed .qa-pane-right {display:none}
+    .qa-header {flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 18px;border-bottom:1px solid #d6e2da;background:#f5f8f4}
+    .qa-header-actions {display:flex;align-items:center;gap:8px}
+    #toggle-graph {display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #c9d8ce;border-radius:8px;background:#ffffff;color:#254a35;font-size:13px;font-weight:600}
+    #toggle-graph:hover {background:#e7f0e8}
+    .qa-layout {flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,37%) minmax(0,1fr)}
+    .qa-pane-left {min-height:0;display:flex;flex-direction:column;border-right:1px solid #d6e2da;background:#ffffff}
+    .qa-controls {flex:none;padding:16px 18px 6px;background:#ffffff}
+    .qa-controls form {margin:0;gap:10px;align-items:center}
+    .qa-badge {flex:none;display:inline-flex;align-items:center;justify-content:flex-start;width:22px;font-size:20px;font-weight:800;line-height:1;color:#193e32;letter-spacing:-.02em}
+    .qa-controls input {height:40px;box-sizing:border-box;border:1.5px solid #8aa695;border-radius:9px;padding:0 11px;background:#ffffff}
+    .qa-controls input:focus {outline:none;border-color:#193e32;box-shadow:0 0 0 2px #193e3220}
+    .qa-controls button {height:40px;box-sizing:border-box;padding:0 16px;border-radius:9px;font-weight:650;display:inline-flex;align-items:center;justify-content:center}
+    .qa-body {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 18px 18px;display:flex;flex-direction:column;gap:16px}
+    .qa-pane-right {min-height:0;display:flex;flex-direction:column;overflow:hidden;background:#f7faf7;padding:12px 16px 14px}
+    .qa-thought-wrap {display:flex;flex-direction:column}
+    .qa-thought-dots {position:relative;height:24px;margin-bottom:4px}
+    .qa-thought-dots span {position:absolute;display:block;border:1.6px solid #7f9d8b;background:#f6faf7;border-radius:999px;transition:transform .25s ease,border-color .25s ease}
+    .qa-thought-dots .dot-sm {width:7px;height:7px;top:1px;left:44px}
+    .qa-thought-dots .dot-lg {width:14px;height:10px;top:11px;left:28px}
+    .qa-thought-wrap.is-thinking .qa-thought-dots span {border-color:#254a35;animation:qa-pulse 1.1s ease-in-out infinite}
+    .qa-thought-wrap.is-thinking .qa-thought-dots .dot-lg {animation-delay:.18s}
+    @keyframes qa-pulse {0%,100% {opacity:.45;transform:scale(.92)} 50% {opacity:1;transform:scale(1.08)}}
+    .qa-thought-box {border:1.6px solid #8aa695;border-radius:14px;background:#f6faf7;padding:10px 14px;box-sizing:border-box}
+    .qa-thought-box:empty::before {content:"GraphRAG reasoning and query decomposition will appear here…";display:block;color:#6c8376;font-size:13px;line-height:1.55}
+    .qa-thought-thinking {margin:0;color:#2c5440;font-size:13px;font-weight:600}
+    .decomp-card {border:0;border-radius:0;background:transparent;padding:0}
+    .decomp-card summary {display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:pointer;font-size:13px;font-weight:700;color:#1e4433;list-style:none}
+    .decomp-card summary::-webkit-details-marker {display:none}
+    .decomp-card summary::after {content:"▾";font-size:12px;color:#52695f;transition:transform .18s ease}
+    .decomp-card:not([open]) summary::after {transform:rotate(-90deg)}
+    .decomp-meta {display:flex;flex-wrap:wrap;gap:5px;margin:8px 0}
+    .decomp-badge {display:inline-block;padding:2px 8px;border-radius:999px;background:#e4efe7;color:#1d4a36;font-size:11.5px;font-weight:650}
+    .decomp-badge.lang {background:#eae6f7;color:#4f3591}
+    .decomp-sublist {display:grid;gap:7px;margin:8px 0}
+    .decomp-sub {padding:8px 10px;border:1px solid #dce6df;border-radius:8px;background:#ffffff}
+    .decomp-sub strong {display:block;font-size:12.5px;color:#1b382a;margin-bottom:4px}
+    .decomp-chips {display:flex;flex-wrap:wrap;gap:4px;margin-bottom:5px}
+    .decomp-chip {padding:2px 7px;border-radius:6px;background:#f0f5f1;color:#2b4f3d;font-size:11.5px;font-family:ui-monospace,monospace}
+    .decomp-path {display:block;font-size:11.5px;color:#50685c;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+    .decomp-steps {list-style:none;margin:8px 0 2px;padding:8px 0 0;border-top:1px dashed #d3e0d7;display:grid;gap:5px}
+    .decomp-steps li {font-size:12px;color:#395246;line-height:1.4}
+    .decomp-steps b {color:#1d4433}
+    .qa-answer-wrap {display:flex;flex-direction:column;gap:8px}
+    .qa-badge-a {justify-content:flex-start}
+    #answer {margin:0;padding-left:0}
+    #answer:empty::before {content:"Ask about products, colors, SKUs, camera views, or outfit combinations. The reasoning path will highlight on the knowledge graph on the right.";display:block;color:#667d70;font-size:14px;line-height:1.6}
+    #evidence {flex:1;min-height:0;display:flex;flex-direction:column;margin:0}
+    .proof-title {flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px;margin:0 0 10px}
+    .proof-title-main {display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+    .proof-title h3 {margin:0;font-size:16px;color:#1b382a}
+    .kg-stats {font-size:12px;color:#52695f}
+    .proof-actions {display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .kg-action {padding:8px 12px;border:1px solid #d0ddd4;border-radius:8px;background:#ffffff;color:#254a35;font-size:12.5px;font-weight:550}
+    .kg-action:hover:not(:disabled) {background:#e7f0e8}
+    .kg-action:disabled {opacity:.45;cursor:default}
+    .kg-action[aria-pressed="true"] {background:#254a35;border-color:#254a35;color:white}
+    .proof-switch {display:flex;gap:3px;padding:3px;border:1px solid #d6e2da;border-radius:10px;background:#eaf1eb}
+    .proof-switch button {padding:8px 12px;background:transparent;color:#254a35;font-size:12.5px;font-weight:550}
     .proof-switch button[aria-pressed="true"] {background:#254a35;color:white}
-    #evidence[data-format="graph"] .proof-details,
-    #evidence[data-format="details"] .proof-graph {display:none}
-    .graph-scroll {overflow:auto;margin:9px 0 5px;border:1px solid #e0e9e0;border-radius:10px;background:#f7faf6}
-    .graph-scroll:focus-visible {outline:2px solid #28634c;outline-offset:2px}
-    .graph-stage {position:relative;margin-inline:auto}
-    .graph-edges {position:absolute;inset:0;color:#577366;pointer-events:none}
-    .graph-edges .inferred {color:#685291;stroke-dasharray:5 4}
-    .graph-edges text {font:600 11px system-ui;fill:currentColor;stroke:#f7faf6;stroke-width:4px;paint-order:stroke;stroke-dasharray:none}
-    .graph-node {position:absolute;box-sizing:border-box;display:grid;align-content:center;gap:2px;padding:8px 10px;border:1px solid #b6cbbd;border-radius:9px;background:white;color:#203c30;font-size:13px;line-height:1.25;overflow-wrap:anywhere}
-    .graph-node[data-type="Product style"] {background:#e6f1e8;border-color:#7aa087}
-    .graph-node small,.graph-node code {color:#52695f;font-size:11px}
-    .graph-node code {line-height:1.3}
-    .graph-legend {display:flex;flex-wrap:wrap;gap:6px 16px;color:#52695f;font-size:12px;margin-block:6px}
-    .graph-legend span::before {content:"";display:inline-block;width:19px;margin-right:5px;border-top:2px solid #577366;vertical-align:middle}
-    .graph-legend .inferred::before {border-top:2px dashed #685291}
+    #evidence[data-format="graph"] .proof-details-scroll,
+    #evidence[data-format="details"] .kg-panel {display:none}
+    .kg-panel {flex:1;min-height:0;display:flex;flex-direction:column;border:1px solid #d6e2da;border-radius:12px;background:#f8fbf8;overflow:hidden}
+    .kg-stage-wrap {flex:1;min-height:0;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 20% 15%,#ffffff,#f2f7f3 75%)}
+    .kg-svg {display:block;width:100%;height:100%;max-height:100%;min-width:560px;user-select:none}
+    .proof-details-scroll {flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-right:2px}
+    @media(max-width:900px){
+      #qa {height:auto}
+      .qa-layout {grid-template-columns:1fr;overflow:auto}
+      .qa-pane-left {border-right:0;border-bottom:1px solid #d6e2da}
+      .qa-pane-right {min-height:420px}
+      .kg-svg {height:auto}
+    }
+    .kg-col-title {font:700 11px system-ui,sans-serif;fill:#4e695c;letter-spacing:.04em;text-transform:uppercase}
+    .kg-edge {fill:none;stroke:#c8d6cc;stroke-width:1.15;opacity:.72;transition:opacity .28s ease,stroke .2s ease}
+    .kg-node {cursor:pointer;transition:opacity .28s ease}
+    .kg-node rect {rx:7;ry:7;stroke-width:1.15;transition:fill .2s ease,stroke .2s ease,stroke-width .2s ease,filter .2s ease}
+    .kg-node text {font:500 10.5px system-ui,sans-serif;fill:#1f352a;pointer-events:none}
+    .kg-node[data-kind="view"] rect {fill:#eef4f8;stroke:#9cb5c5}
+    .kg-node[data-kind="position"] rect {fill:#f8f4e8;stroke:#cbbd9a}
+    .kg-node[data-kind="style"] rect {fill:#ffffff;stroke:#a3beac}
+    .kg-node[data-kind="category"] rect {fill:#f3f2f9;stroke:#b7b1d2}
+    .kg-node[data-kind="superclass"] rect {fill:#ece7f7;stroke:#9c8bc4}
+    .kg-node[data-kind="root"] rect {fill:#e3efe6;stroke:#3b6b53;stroke-width:1.5}
+    .kg-node[data-kind="variant"] rect {fill:#fff6e8;stroke:#c68a2b;stroke-width:1.6}
+    .kg-node[data-kind="view"] text,.kg-node[data-kind="position"] text,.kg-node[data-kind="superclass"] text,.kg-node[data-kind="root"] text {font-weight:650}
+    .kg-node:hover rect {stroke:#1b5e42;stroke-width:1.8}
+    .kg-svg.has-trace .kg-edge {opacity:.11}
+    .kg-svg.has-trace .kg-node {opacity:.16}
+    .kg-svg.has-trace .kg-node.is-active {opacity:1}
+    .kg-svg.has-trace .kg-node.is-active rect {stroke:#166647;stroke-width:2;filter:drop-shadow(0 2px 5px rgba(22,102,71,.2))}
+    .kg-svg.has-trace .kg-node.is-active[data-kind="style"] rect {fill:#e5f3ea}
+    .kg-svg.has-trace .kg-node.is-active[data-kind="view"] rect {fill:#dff0fa;stroke:#1b6b8f}
+    .kg-svg.has-trace .kg-node.is-active[data-kind="superclass"] rect,.kg-svg.has-trace .kg-node.is-active[data-kind="category"] rect {fill:#ebe4fb;stroke:#684cb0}
+    .kg-svg.has-trace .kg-node.is-hub rect {fill:#fff3d6!important;stroke:#b87e14!important;stroke-width:2.4!important;filter:drop-shadow(0 0 8px rgba(196,139,34,.42))}
+    .kg-svg.has-hover .kg-edge.is-hover-edge {opacity:.95!important;stroke:#2d7a58;stroke-width:1.9}
+    .kg-svg.has-hover .kg-node.is-hover-neighbor {opacity:1!important}
+    .kg-trace-edge {fill:none;stroke-linecap:round;animation:kg-draw .55s cubic-bezier(.2,.7,.2,1) forwards}
+    .kg-trace-edge.fact {stroke:#166647;stroke-width:2.4}
+    .kg-trace-edge.variant {stroke:#b87e14;stroke-width:2.3}
+    .kg-trace-edge.inferred {stroke:#6c4eb6;stroke-width:2.1;stroke-dasharray:6 4;animation:kg-fade .45s ease forwards}
+    .kg-trace-label {font:650 9.5px system-ui,sans-serif;fill:#16543b;paint-order:stroke;stroke:#f8fbf8;stroke-width:3.5px;pointer-events:none}
+    .kg-trace-label.inferred {fill:#5c3ea6}
+    .kg-trace-label.variant {fill:#93610c}
+    @keyframes kg-draw {to {stroke-dashoffset:0}}
+    @keyframes kg-fade {from {opacity:0} to {opacity:.96}}
+    .kg-footer {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:8px 12px;border-top:1px solid #dde8df;background:#f3f7f3;font-size:12px;color:#415c4e}
+    .kg-inspector {flex:1 1 260px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .kg-legend {display:flex;flex-wrap:wrap;gap:6px 14px;color:#4c6658;font-size:12px}
+    .kg-legend span {display:inline-flex;align-items:center;gap:5px}
+    .kg-legend span::before {content:"";display:inline-block;width:16px;border-top:2.4px solid #166647}
+    .kg-legend .inferred::before {border-top:2px dashed #6c4eb6}
+    .kg-legend .hub::before {width:10px;height:10px;border:2px solid #b87e14;border-radius:3px;background:#fff3d6}
     .prefixes {font-size:13px;margin-bottom:10px}
     .prefixes pre {white-space:pre-wrap;overflow-wrap:anywhere;padding:10px;background:#edf3ed;border-radius:8px}
     .proof {border:1px solid #d6e2da;border-radius:10px;margin-bottom:10px;padding:10px 12px}
     .proof summary {cursor:pointer;font-weight:650;overflow-wrap:anywhere}
     .proof h4 {font-size:14px;margin:12px 0 4px;color:#254a35}
-    .proof ol {list-style:none;margin:0;padding:0}
-    .proof li {padding:6px 0;border-top:1px solid #e1e9e1;font-size:14px}
+    .proof ul {list-style:none;margin:0;padding:0}
+    .proof li {padding:8px 0;border-top:1px solid #e1e9e1;font-size:14px}
     .proof li small {display:block;color:#52695f;overflow-wrap:anywhere}
-    .rdf-statement {display:flex;flex-wrap:wrap;column-gap:.75em;font-size:14px;overflow-wrap:anywhere}
-    .rdf-statement span {min-width:0}
-    .rdf-statement span:nth-child(2) {font-weight:650;color:#254a35}
+    .proof-empty {margin:8px 0 14px;color:#52695f;font-size:14px}
+    .rdf-expression {display:block;color:#254a35;font-size:.9em;line-height:1.5;overflow-wrap:anywhere}
+    .rdf-expression + .rdf-expression {margin-top:2px}
     #entry {background:#fffcf4;color:#193e32;padding:clamp(22px,5vw,38px);max-height:92dvh;width:min(460px,92vw)}
     #entry.menu::backdrop {background:radial-gradient(ellipse at 25% 0%,#38604d,#102d26 80%)}
     #entry small {font-weight:750;letter-spacing:.16em;font-size:11px}
@@ -143,6 +236,12 @@
     #entry li span {display:block;font-size:14px}
     #entry [role=alert] {color:#a83320;margin-top:10px}
     #entry [role=alert]:empty {display:none}
+    #confirm-leave {background:#fffcf4;color:#193e32;padding:24px;width:min(380px,90vw)}
+    #confirm-leave h2 {font-size:19px;margin:0 0 8px}
+    #confirm-leave p {margin:0 0 18px;font-size:14px;color:#425a4d}
+    .confirm-actions {display:flex;justify-content:flex-end;gap:10px}
+    #confirm-leave-cancel {background:#e7ede3;color:#193e32;font-weight:650;padding:9px 16px;border-radius:10px}
+    #confirm-leave-ok {background:#8f3529;color:white;font-weight:650;padding:9px 16px;border-radius:10px}
   </style>
 </head>
 <body>
@@ -158,9 +257,9 @@
     <button id="mode" aria-controls="quest" aria-expanded="false">Shopping mode ▾</button>
     <span id="views" aria-live="polite">Start · 1F-13</span>
     <details id="floor-plan">
-      <summary>Floor plan</summary>
+      <summary>Layout</summary>
       <figure>
-        <img src="/assets/floor-plan-1f.png" width="1181" height="1181" alt="1F menswear floor plan showing the fitting room, checkout, stairs, and numbered viewpoints">
+        <img src="/assets/floor-plan-1f.jpg" width="1204" height="1204" alt="1F menswear layout showing the fitting room, cashier, stairs, and numbered viewpoints">
         <figcaption>Red numbers mark viewpoints.</figcaption>
       </figure>
     </details>
@@ -170,34 +269,74 @@
 
       <ol id="tasks"></ol>
       <p id="tip"></p>
-      <nav aria-label="Local shopping pages">
-        <a href="/links" target="_blank" rel="noopener">Catalog</a>
-        <a href="/cart" target="_blank" rel="noopener">Cart</a>
-        <a href="/fitting" target="_blank" rel="noopener">Fitting room</a>
-        <a href="/checkout" target="_blank" rel="noopener">Checkout</a>
-      </nav>
       <button id="leave">Exit game</button>
       <div role="alert"></div>
     </aside>
   </div>
-  <dialog id="qa" aria-labelledby="qa-title">
-    <div class="qa-controls">
-      <header><h2 id="qa-title">Ask about the store</h2><button id="close" aria-label="Close">✕</button></header>
-      <form><input id="question" autofocus required maxlength="300" aria-label="Your question" placeholder="Which tops are visible from camera view 1F-11?"><button>Ask</button></form>
-    </div>
-    <div class="qa-body">
-      <div id="answer" aria-live="polite"></div>
-      <section id="evidence" aria-labelledby="proof-title" data-format="graph" hidden>
-        <div class="proof-title">
-          <h3 id="proof-title">Reasoning</h3>
-          <div class="proof-switch" role="group" aria-label="Reasoning format">
-            <button type="button" data-format="graph" aria-pressed="true">Graph</button>
-            <button type="button" data-format="details" aria-pressed="false">Details</button>
+  <dialog id="qa" class="graph-collapsed" aria-labelledby="qa-title">
+    <header class="qa-header">
+      <h2 id="qa-title">Ask about the store</h2>
+      <div class="qa-header-actions">
+        <button type="button" id="toggle-graph" aria-expanded="false" aria-controls="qa-graph-pane">Show graph</button>
+        <button id="close" aria-label="Close">✕</button>
+      </div>
+    </header>
+    <div class="qa-layout">
+      <div class="qa-pane-left">
+        <div class="qa-controls">
+          <form autocomplete="off">
+            <label class="qa-badge" for="question">Q</label>
+            <input id="question" autocomplete="off" autofocus required maxlength="300" aria-label="Your question" placeholder="Which tops are visible from camera view 1F-11?">
+            <button>Ask</button>
+          </form>
+        </div>
+        <div class="qa-body">
+          <div class="qa-thought-wrap" id="thought-wrap">
+            <div class="qa-thought-dots" aria-hidden="true">
+              <span class="dot-sm"></span>
+              <span class="dot-lg"></span>
+            </div>
+            <div id="decomposition" class="qa-thought-box"></div>
+          </div>
+          <div class="qa-answer-wrap">
+            <div class="qa-badge qa-badge-a" aria-hidden="true">A</div>
+            <div id="answer" aria-live="polite"></div>
           </div>
         </div>
-        <details class="prefixes proof-details"><summary>RDF prefixes</summary><pre></pre></details>
-        <div class="proofs"></div>
-      </section>
+      </div>
+      <div class="qa-pane-right" id="qa-graph-pane">
+        <section id="evidence" aria-labelledby="proof-title" data-format="graph">
+          <div class="proof-title">
+            <div class="proof-title-main">
+              <h3 id="proof-title">Knowledge Graph</h3>
+              <span class="kg-stats" id="kg-stats"></span>
+            </div>
+            <div class="proof-actions">
+              <button type="button" class="kg-action" id="kg-focus" disabled aria-pressed="false">Focus path</button>
+              <button type="button" class="kg-action" id="kg-reset" disabled>Full graph</button>
+              <div class="proof-switch" role="group" aria-label="Reasoning format">
+                <button type="button" data-format="graph" aria-pressed="true">Graph</button>
+                <button type="button" data-format="details" aria-pressed="false">Details</button>
+              </div>
+            </div>
+          </div>
+          <div class="kg-panel">
+            <div class="kg-stage-wrap" id="kg-canvas" role="region" aria-label="QU 1F Knowledge Graph"></div>
+            <div class="kg-footer">
+              <span class="kg-inspector" id="kg-inspector">Hover any node to inspect its details, or ask a question to trace the reasoning path.</span>
+              <div class="kg-legend">
+                <span class="fact">Source fact</span>
+                <span class="inferred">Inferred rule</span>
+                <span class="hub">Same-view hub</span>
+              </div>
+            </div>
+          </div>
+          <div class="proof-details-scroll">
+            <details class="prefixes proof-details"><summary>RDF prefixes</summary><pre></pre></details>
+            <div class="proofs proof-details"></div>
+          </div>
+        </section>
+      </div>
     </div>
   </dialog>
   <dialog id="entry" class="menu" aria-labelledby="entryTitle">
@@ -213,6 +352,14 @@
       <button id="begin">Start shopping</button>
     </div>
     <div role="alert"></div>
+  </dialog>
+  <dialog id="confirm-leave" aria-labelledby="confirm-leave-title">
+    <h2 id="confirm-leave-title">Exit mode?</h2>
+    <p id="confirm-leave-msg"></p>
+    <div class="confirm-actions">
+      <button type="button" id="confirm-leave-cancel">Cancel</button>
+      <button type="button" id="confirm-leave-ok">Exit</button>
+    </div>
   </dialog>
   <script src="/assets/tour.js"></script>
 </body>

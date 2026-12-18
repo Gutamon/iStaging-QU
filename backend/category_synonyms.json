@@ -1,0 +1,37 @@
+{
+  "version": 2,
+  "zh": {
+    "衣服": "class/Top",
+    "褲子": "class/Bottoms",
+    "下著": "class/Bottoms",
+    "下身": "class/Bottoms",
+    "服飾配件": "class/Accessory",
+    "夾克": "class/category/Jacket",
+    "襪子": "class/category/Socks",
+    "鞋子": "class/category/Shoes",
+    "西裝長褲": "class/category/SuitTrousers",
+    "T裇": "class/category/TShirt",
+    "踢恤": "class/category/TShirt",
+    "短袖上衣": "class/category/ShortSleeveTop",
+    "長袖上衣": "class/category/LongSleeveTop",
+    "內著上衣": "class/category/BaseLayer",
+    "四角內褲": "class/category/BoxerBriefs",
+    "襪類": "class/category/Socks",
+    "鞋款": "class/category/Shoes"
+  },
+  "en": {
+    "pants": "class/category/Trousers",
+    "suit pants": "class/category/SuitTrousers",
+    "short pants": "class/category/Shorts",
+    "short sleeve shirts": "class/category/ShortSleeveTop",
+    "long sleeve shirts": "class/category/LongSleeveTop",
+    "sneakers": "class/category/Shoes",
+    "boxers": "class/category/BoxerBriefs",
+    "tee": "class/category/TShirt",
+    "tshirt": "class/category/TShirt",
+    "short-sleeved tops": "class/category/ShortSleeveTop",
+    "long-sleeved tops": "class/category/LongSleeveTop",
+    "baselayer": "class/category/BaseLayer",
+    "trainer": "class/category/Shoes"
+  }
+}

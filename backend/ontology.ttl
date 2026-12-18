@@ -6,55 +6,229 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 
-<https://example.org/qu-1f/ontology> a owl:Ontology .
-<https://example.org/qu-1f/class/Style> a owl:Class ; rdfs:subClassOf schema:ProductGroup .
-<https://example.org/qu-1f/class/Variant> a owl:Class ; rdfs:subClassOf schema:Product ;
-    owl:disjointWith <https://example.org/qu-1f/class/Style> .
-<https://example.org/qu-1f/class/Floor> a owl:Class ; rdfs:subClassOf schema:Place .
-<https://example.org/qu-1f/class/Zone> a owl:Class ; rdfs:subClassOf schema:Place .
-<https://example.org/qu-1f/class/DisplayPosition> a owl:Class ; rdfs:subClassOf schema:Place .
-<https://example.org/qu-1f/class/CameraView> a owl:Class .
-<https://example.org/qu-1f/class/Top> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
-<https://example.org/qu-1f/class/Bottoms> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
-<https://example.org/qu-1f/class/Outerwear> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
-<https://example.org/qu-1f/class/Accessory> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
-<https://example.org/qu-1f/class/Underwear> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
-<https://example.org/qu-1f/class/Footwear> a owl:Class ; rdfs:subClassOf <https://example.org/qu-1f/class/Style> .
+<https://example.org/qu-1f/ontology> a owl:Ontology ;
+    rdfs:label "QU 1F Menswear Retail & Spatial Display Ontology"@en ;
+    rdfs:comment "English-canonical ontology aligning retail product styles, SKU variants, store spaces, and panoramic camera views with Schema.org, with bilingual labels to support Chinese-language query reasoning."@en .
 
-qu:nameEn a owl:DatatypeProperty ;
-    rdfs:domain <https://example.org/qu-1f/class/Style> ;
-    rdfs:range xsd:string .
+# ---------------------------------------------------------------------------
+# Core domain classes & Schema.org alignment
+# ---------------------------------------------------------------------------
+
+<https://example.org/qu-1f/class/Style> a owl:Class ;
+    rdfs:subClassOf schema:ProductGroup ;
+    rdfs:label "Style"@en , "商品款式"@zh-Hant ;
+    rdfs:comment "Apparel style sharing a style code, price, and display placement across color/size SKUs."@en .
+
+<https://example.org/qu-1f/class/Variant> a owl:Class ;
+    rdfs:subClassOf schema:Product ;
+    owl:disjointWith <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "SKU Variant"@en , "色碼尺碼 SKU"@zh-Hant ;
+    rdfs:comment "Sellable color-and-size SKU belonging to exactly one Style."@en .
+
+<https://example.org/qu-1f/class/Floor> a owl:Class ;
+    rdfs:subClassOf schema:Place ;
+    rdfs:label "Floor"@en , "樓層"@zh-Hant .
+
+<https://example.org/qu-1f/class/Zone> a owl:Class ;
+    rdfs:subClassOf schema:Place ;
+    rdfs:label "Zone"@en , "賣場區域"@zh-Hant .
+
+<https://example.org/qu-1f/class/DisplayPosition> a owl:Class ;
+    rdfs:subClassOf schema:Place ;
+    rdfs:label "Display Position"@en , "陳列位置"@zh-Hant ;
+    rdfs:comment "Numbered physical display slot (1-33) within a Zone displaying one Style."@en .
+
+<https://example.org/qu-1f/class/CameraView> a owl:Class ;
+    rdfs:label "Camera View"@en , "全景鏡位"@zh-Hant ;
+    rdfs:comment "360-degree panorama viewpoint in the virtual tour observing one or more DisplayPositions."@en .
+
+<https://example.org/qu-1f/class/Color> a owl:Class ;
+    rdfs:label "Catalog Color"@en , "商品顏色"@zh-Hant .
+
+<https://example.org/qu-1f/class/ColorGroup> a owl:Class ;
+    rdfs:label "Color Group"@en , "色系"@zh-Hant ;
+    rdfs:comment "Curated hue family or apparel color group. A catalog color can belong to multiple groups."@en .
+
+# ---------------------------------------------------------------------------
+# Style category hierarchy: 6 mid-level superclasses
+# ---------------------------------------------------------------------------
+
+<https://example.org/qu-1f/class/Top> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "Top"@en , "上衣"@zh-Hant .
+
+<https://example.org/qu-1f/class/Bottoms> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "Bottoms"@en , "下著"@zh-Hant .
+
+<https://example.org/qu-1f/class/Outerwear> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "Outerwear"@en , "外套類"@zh-Hant .
+
+<https://example.org/qu-1f/class/Accessory> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "Accessory"@en , "配件類"@zh-Hant .
+
+<https://example.org/qu-1f/class/Underwear> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "Underwear"@en , "內著下身"@zh-Hant .
+
+<https://example.org/qu-1f/class/Footwear> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Style> ;
+    rdfs:label "Footwear"@en , "鞋類"@zh-Hant .
+
+# ---------------------------------------------------------------------------
+# Style category hierarchy: 14 English leaf categories
+# ---------------------------------------------------------------------------
+
+<https://example.org/qu-1f/class/category/TShirt> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Top> ;
+    rdfs:label "T-Shirts"@en , "T恤"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/ShortSleeveTop> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Top> ;
+    rdfs:label "Short-Sleeve Tops"@en , "短袖"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/LongSleeveTop> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Top> ;
+    rdfs:label "Long-Sleeve Tops"@en , "長袖"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Shirt> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Top> ;
+    rdfs:label "Shirts"@en , "襯衫"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/BaseLayer> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Top> ;
+    rdfs:label "Base Layers"@en , "內衣"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Trousers> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Bottoms> ;
+    rdfs:label "Trousers"@en , "長褲"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/SuitTrousers> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Bottoms> ;
+    rdfs:label "Suit Trousers"@en , "西裝褲"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Shorts> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Bottoms> ;
+    rdfs:label "Shorts"@en , "短褲"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Jacket> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Outerwear> ;
+    rdfs:label "Jackets"@en , "外套"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Blazer> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Outerwear> ;
+    rdfs:label "Blazers"@en , "西裝外套"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/FashionAccessory> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Accessory> ;
+    rdfs:label "Accessories"@en , "配件"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Socks> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Accessory> ;
+    rdfs:label "Socks"@en , "襪"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/BoxerBriefs> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Underwear> ;
+    rdfs:label "Boxer Briefs"@en , "內褲"@zh-Hant .
+
+<https://example.org/qu-1f/class/category/Shoes> a owl:Class ;
+    rdfs:subClassOf <https://example.org/qu-1f/class/Footwear> ;
+    rdfs:label "Shoes"@en , "鞋"@zh-Hant .
+
+# ---------------------------------------------------------------------------
+# Object properties (domain, range, inverse, hierarchy, property chain)
+# ---------------------------------------------------------------------------
 
 qu:displays a owl:ObjectProperty ;
     rdfs:domain <https://example.org/qu-1f/class/DisplayPosition> ;
     rdfs:range <https://example.org/qu-1f/class/Style> ;
     owl:inverseOf qu:displayedAt .
+
 qu:displayedAt a owl:ObjectProperty ;
     rdfs:domain <https://example.org/qu-1f/class/Style> ;
     rdfs:range <https://example.org/qu-1f/class/DisplayPosition> .
-qu:inZone a owl:ObjectProperty ; rdfs:subPropertyOf schema:containedInPlace ;
+
+qu:inZone a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:containedInPlace ;
     rdfs:domain <https://example.org/qu-1f/class/DisplayPosition> ;
     rdfs:range <https://example.org/qu-1f/class/Zone> .
-qu:onFloor a owl:ObjectProperty ; rdfs:subPropertyOf schema:containedInPlace ;
+
+qu:onFloor a owl:ObjectProperty ;
+    rdfs:subPropertyOf schema:containedInPlace ;
     rdfs:domain <https://example.org/qu-1f/class/Zone> ;
     rdfs:range <https://example.org/qu-1f/class/Floor> .
+
 qu:showsPosition a owl:ObjectProperty ;
     rdfs:domain <https://example.org/qu-1f/class/CameraView> ;
     rdfs:range <https://example.org/qu-1f/class/DisplayPosition> ;
     owl:inverseOf qu:shownBy .
+
 qu:shownBy a owl:ObjectProperty ;
     rdfs:domain <https://example.org/qu-1f/class/DisplayPosition> ;
     rdfs:range <https://example.org/qu-1f/class/CameraView> .
+
 qu:showsStyle a owl:ObjectProperty ;
     rdfs:domain <https://example.org/qu-1f/class/CameraView> ;
     rdfs:range <https://example.org/qu-1f/class/Style> ;
     owl:propertyChainAxiom (qu:showsPosition qu:displays) .
+
 schema:hasVariant a owl:ObjectProperty ;
     rdfs:domain schema:ProductGroup ;
     rdfs:range schema:Product .
+
+qu:hasColor a owl:ObjectProperty ;
+    rdfs:domain [ a owl:Class ; owl:unionOf (
+        <https://example.org/qu-1f/class/Style>
+        <https://example.org/qu-1f/class/Variant>
+    ) ] ;
+    rdfs:range <https://example.org/qu-1f/class/Color> .
+
+qu:inColorGroup a owl:ObjectProperty ;
+    rdfs:domain <https://example.org/qu-1f/class/Color> ;
+    rdfs:range <https://example.org/qu-1f/class/ColorGroup> .
+
+# ---------------------------------------------------------------------------
+# Datatype properties (QU-specific & reused Schema.org attributes)
+# ---------------------------------------------------------------------------
+
 qu:priceTWD a owl:DatatypeProperty ;
     rdfs:domain <https://example.org/qu-1f/class/Style> ;
     rdfs:range xsd:integer .
+
+schema:name a owl:DatatypeProperty ;
+    rdfs:domain owl:Thing ;
+    rdfs:range xsd:string .
+
+schema:identifier a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ;
+        owl:unionOf (
+            <https://example.org/qu-1f/class/Style>
+            <https://example.org/qu-1f/class/Variant>
+            <https://example.org/qu-1f/class/CameraView>
+        ) ] ;
+    rdfs:range xsd:string .
+
+schema:color a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ;
+        owl:unionOf (
+            <https://example.org/qu-1f/class/Style>
+            <https://example.org/qu-1f/class/Variant>
+        ) ] ;
+    rdfs:range xsd:string .
+
+schema:size a owl:DatatypeProperty ;
+    rdfs:domain [ a owl:Class ;
+        owl:unionOf (
+            <https://example.org/qu-1f/class/Style>
+            <https://example.org/qu-1f/class/Variant>
+        ) ] ;
+    rdfs:range xsd:string .
+
+# ---------------------------------------------------------------------------
+# SHACL cardinality & datatype constraints
+# ---------------------------------------------------------------------------
 
 qu:DisplayPositionShape a sh:NodeShape ;
     sh:targetClass <https://example.org/qu-1f/class/DisplayPosition> ;
@@ -62,6 +236,7 @@ qu:DisplayPositionShape a sh:NodeShape ;
         sh:class <https://example.org/qu-1f/class/Style> ] ;
     sh:property [ sh:path qu:inZone ; sh:minCount 1 ; sh:maxCount 1 ;
         sh:class <https://example.org/qu-1f/class/Zone> ] .
+
 qu:VariantShape a sh:NodeShape ;
     sh:targetClass <https://example.org/qu-1f/class/Variant> ;
     sh:property [ sh:path [ sh:inversePath schema:hasVariant ] ; sh:minCount 1 ; sh:maxCount 1 ] ;

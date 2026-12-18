@@ -4,6 +4,7 @@ from collections import deque
 from contextlib import closing, contextmanager
 from http import HTTPStatus
 import json
+import mimetypes
 import os
 from pathlib import Path
 import re
@@ -12,29 +13,30 @@ from socketserver import ThreadingMixIn
 import sqlite3
 from wsgiref.simple_server import WSGIServer, make_server
 
-from qu_kg import Graph, answer, category_styles, extreme_styles, location_rows, parse_question, rdf_proof, read_chunks, retrieve_graph
+from qu_kg import Graph, answer, category_styles, explain_decomposition, extreme_styles, location_rows, outfit_groups, parse_question, rdf_proof, read_chunks, retrieve_graph
 from qu_kg import GRAPH_FILE, build_outputs
 from qu_kg import STORE_HEADER_ROW, STORE_WORKBOOK, load_labels, norm, workbook_rows
 
 HERE = Path(__file__).resolve().parent
 UI = HERE / "shop_ui"
+SLIDES_DIR = (HERE.parent / "期末專案成果" / "HTML版簡報").resolve()
 TOUR_ORIGIN = "https://livetour.istaging.com"
+TOUR_PATHS = ("/tour", "/tour/free", "/tour/game")
 SHARED_CART_ID = "qu-demo"
 OPERATION_KEY = re.compile(r"[0-9a-f-]{32,36}")
-DEFAULT_ANCESTORS = "'self' https://istaging.com https://*.istaging.com https://istaging.co https://*.istaging.co"
+DEFAULT_ANCESTORS = "'self' https://istaging.com https://*.istaging.com https://istaging.co https://*.istaging.co file: http://localhost:* http://127.0.0.1:*"
 OUT_OF_SCOPE = "This question is outside the scope of our store services."
 REGIONS = {
     "長褲": "bottom", "西裝褲": "bottom", "短褲": "shorts",
-    "西裝外套": "jacket", "外套": "jacket", "襪": "socks", "鞋": "shoes",
+    "西裝外套": "jacket", "外套": "jacket", "鞋": "shoes",
     "T恤": "tee", "短袖": "tee", "長袖": "shirt", "襯衫": "shirt", "內衣": "tee",
-    "內褲": "briefs",
 }
 ACCESSORIES = {"QU-M-AC-001": "belt", "QU-M-AC-002": "cap"}
 PALETTE = {
-    "深藍": "#23384e", "藍色": "#48739a", "淺藍": "#a0bfd3", "深灰": "#484d53",
-    "灰色": "#8c8e91", "白色": "#f8f7f2", "米白": "#ebe4d1", "黑色": "#292b2d",
-    "綠色": "#507b59", "橄欖綠": "#6f7550", "米色": "#cdbd9e", "卡其": "#b49b6f",
-    "棕色": "#844f37", "紅色": "#ae493f", "粉紅": "#d890a4",
+    "黑色": "#292b31", "白色": "#f8f7f1", "米白": "#eae3d1", "米色": "#c8b591",
+    "卡其": "#ab946c", "棕色": "#795242", "橄欖綠": "#62674a", "綠色": "#547b66",
+    "灰色": "#a0a1a4", "深灰": "#53555d", "深藍": "#314363", "藍色": "#607ca3",
+    "淺藍": "#9fbed2", "粉紅": "#d894a0", "紅色": "#ac4950",
 }
 
 SCHEMA = """
@@ -63,7 +65,8 @@ CREATE TABLE IF NOT EXISTS shop_order (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ', 'now')),
   total_twd INTEGER NOT NULL,
   items TEXT NOT NULL,
-  mission_result TEXT
+  mission_result TEXT,
+  payment TEXT
 );
 CREATE TABLE IF NOT EXISTS shop_operation (
   cart_id TEXT NOT NULL REFERENCES shop_cart(id),
@@ -126,6 +129,7 @@ class Shop:
     def __init__(self, database):
         self.graph = Graph.load()
         self.graph_chunks = read_chunks(self.graph)
+        self.graph_overview = self.build_graph_overview()
         self.labels, colors_by_code = load_labels()
         self.colors = dict(colors_by_code.values())
         self.catalog = load_catalog(self.labels, colors_by_code)
@@ -145,17 +149,24 @@ class Shop:
         self.previews = deque(maxlen=64)
         self.assets = {
             "/assets/tour.js": ("text/javascript; charset=utf-8", (UI / "tour.js").read_bytes()),
-            "/assets/floor-plan-1f.png": ("image/png", (UI / "floor-plan-1f.png").read_bytes()),
+            "/assets/floor-plan-1f.jpg": ("image/jpeg", (UI / "floor-plan-1f.jpg").read_bytes()),
             "/tour": ("text/html; charset=utf-8", (UI / "tour.html").read_bytes()),
             "/assets/shop.css": ("text/css; charset=utf-8", (UI / "shop.css").read_bytes()),
             "/assets/shop.js": ("text/javascript; charset=utf-8", (UI / "shop.js").read_bytes()),
             "/favicon.ico": ("image/png", (UI / "favicon.png").read_bytes()),
         }
+        products_dir = UI / "products"
+        if products_dir.is_dir():
+            for img_path in sorted(products_dir.glob("*.png")):
+                self.assets[f"/assets/products/{img_path.name}"] = ("image/png", img_path.read_bytes())
         self.page = (UI / "index.html").read_bytes()
         self.ancestors = os.environ.get("QU_FRAME_ANCESTORS", DEFAULT_ANCESTORS)
         with self.connect() as db:
             db.execute("PRAGMA journal_mode = WAL")
             db.executescript(SCHEMA)
+            order_cols = {row["name"] for row in db.execute("PRAGMA table_info(shop_order)")}
+            if "payment" not in order_cols:
+                db.execute("ALTER TABLE shop_order ADD COLUMN payment TEXT")
             self.initialize_shared_cart(db)
             db.execute("INSERT OR IGNORE INTO shop_game SELECT cart_id, lower(hex(randomblob(8))) FROM shop_mission")
             cart = self.cart(db, SHARED_CART_ID)
@@ -175,6 +186,86 @@ class Shop:
                 goal = dict(id=mission["id"], version=3, title=mission["title"], targets=[target])
                 db.execute("UPDATE shop_mission SET goal=? WHERE cart_id=?", (json.dumps(goal), SHARED_CART_ID))
                 db.execute("UPDATE shop_cart SET revision=revision+1 WHERE id=?", (SHARED_CART_ID,))
+
+    def build_graph_overview(self):
+        graph, chunks = self.graph, self.graph_chunks
+        super_order = ["Top", "Bottoms", "Outerwear", "Accessory", "Underwear", "Footwear"]
+        nodes = []
+        edges = []
+        nodes.append(dict(id="class/Style", kind="root", label="Style", subtitle="schema:ProductGroup"))
+        cat_to_super = {}
+        for super_name in super_order:
+            super_id = "class/" + super_name
+            nodes.append(dict(id=super_id, kind="superclass", label=super_name, subtitle="Style subclass"))
+            edges.append(dict(source=super_id, target="class/Style", relation="subClassOf"))
+            subcats = sorted(graph.subjects("subClassOf", super_id))
+            for cat_id in subcats:
+                cat_name = cat_id.rsplit("/", 1)[1]
+                cat_to_super[cat_id] = super_id
+                nodes.append(dict(id=cat_id, kind="category", label=cat_name, subtitle=f"Subclass of {super_name}"))
+                edges.append(dict(source=cat_id, target=super_id, relation="subClassOf"))
+
+        cat_rank = {node["id"]: idx for idx, node in enumerate(nodes) if node["kind"] == "category"}
+        style_items = []
+        for sid, chunk in chunks.items():
+            if chunk["kind"] != "style":
+                continue
+            cat_id = graph.one(sid, "type")
+            data = chunk["data"]
+            style_items.append((cat_rank.get(cat_id, 99), data["code"], sid, cat_id, data))
+        style_items.sort()
+        style_rank = {}
+        for idx, (_, code, sid, cat_id, data) in enumerate(style_items):
+            style_rank[sid] = idx
+            nodes.append(dict(
+                id=sid, kind="style", label=data["name_en"], code=code,
+                price=data["price"], colors=data["colors"],
+                subtitle=f"{code} · NT${data['price']:,} · {', '.join(data['colors'])}",
+            ))
+            edges.append(dict(source=sid, target=cat_id, relation="type"))
+
+        pos_items = []
+        for pid, chunk in chunks.items():
+            if chunk["kind"] != "position":
+                continue
+            sid = graph.one(pid, "displays")
+            slot = chunk["data"]["slot"]
+            zone = chunk["data"]["zone"]
+            pos_items.append((style_rank.get(sid, 99), slot, pid, sid, zone))
+        pos_items.sort()
+        pos_rank = {}
+        for idx, (_, slot, pid, sid, zone) in enumerate(pos_items):
+            pos_rank[pid] = idx
+            nodes.append(dict(
+                id=pid, kind="position", label=f"P{slot}", slot=slot, zone=zone,
+                subtitle=f"Display Position {slot} · {zone}",
+            ))
+            edges.append(dict(source=pid, target=sid, relation="displays"))
+
+        view_items = []
+        for vid, chunk in chunks.items():
+            if chunk["kind"] != "view":
+                continue
+            shown = graph.objects(vid, "showsPosition")
+            avg = sum(pos_rank.get(pid, 0) for pid in shown) / max(len(shown), 1)
+            code = chunk["data"]["camera"]
+            view_items.append((avg, int(code.split("-")[1]), vid, code, chunk["data"]["name"], shown))
+        view_items.sort()
+        for _, _, vid, code, name, shown in view_items:
+            nodes.append(dict(id=vid, kind="view", label=code, subtitle=f"{code} · {name}"))
+            for pid in shown:
+                edges.append(dict(source=vid, target=pid, relation="showsPosition"))
+
+        counts = dict(
+            views=len(view_items),
+            positions=len(pos_items),
+            styles=len(style_items),
+            categories=len(cat_rank),
+            superclasses=len(super_order),
+            variants=sum(1 for chunk in chunks.values() if chunk["kind"] == "variant"),
+            triples=sum(1 for _ in graph.triples()),
+        )
+        return dict(stats=counts, nodes=nodes, edges=edges)
 
     @staticmethod
     def initialize_shared_cart(db):
@@ -219,7 +310,10 @@ class Shop:
         variant = item.get("variant")
         if variant in self.legacy_variants:
             item = dict(item, variant=self.legacy_variants[variant])
-        return dict(item, nameEn=item.get("nameEn") or (names[1] if names else item["style"]),
+        shape = item.get("shape")
+        if item.get("category") in ("內褲", "襪") or shape in ("briefs", "socks"):
+            shape = None
+        return dict(item, shape=shape, nameEn=item.get("nameEn") or (names[1] if names else item["style"]),
                     colorEn=item.get("colorEn") or self.colors.get(item["color"], "Unlisted color"))
 
     def new_mission(self):
@@ -256,7 +350,9 @@ class Shop:
         total = sum(item["price"] * item["quantity"] for item in items)
         game = db.execute("SELECT game_id FROM shop_game WHERE cart_id=?", (cart_id,)).fetchone()
         row = db.execute("SELECT goal FROM shop_mission WHERE cart_id=?", (cart_id,)).fetchone()
-        return dict(revision=revision, items=items, total=total, gameId=game[0] if game else None,
+        mode = "game" if row else ("free" if game else None)
+        return dict(revision=revision, items=items, total=total, mode=mode,
+                    gameId=game[0] if game else None,
                     mission=json.loads(row[0]) if row else None)
 
     def receipt(self, db, cart_id, order_id):
@@ -264,7 +360,9 @@ class Shop:
                          (order_id, cart_id)).fetchone()
         if row is None:
             raise ShopError(404, "This receipt could not be found.")
-        return dict(mission=json.loads(row["mission_result"] or "null"), id=row["id"], createdAt=row["created_at"], total=row["total_twd"],
+        return dict(mission=json.loads(row["mission_result"] or "null"),
+                    payment=json.loads(row["payment"] or "null"),
+                    id=row["id"], createdAt=row["created_at"], total=row["total_twd"],
                     items=[self.localize_snapshot(item) for item in json.loads(row["items"])])
 
     def change(self, db, cart_id, path, data):
@@ -290,9 +388,10 @@ class Shop:
                 legacy_signature = json.dumps([path, sku, old_code])
         signature = json.dumps([path, sku, shelf] if path == "decrease"
                                else [path, sku if path in ("add", "remove") else revision])
+        switch_mode = bool(data.get("switch")) if path in ("start", "normal") else False
         preview = data.get("previewId") if path == "start" else None
-        if preview is not None:
-            signature = json.dumps([path, revision, preview])
+        if preview is not None or switch_mode:
+            signature = json.dumps([path, revision, preview, switch_mode])
         db.execute("BEGIN IMMEDIATE")
         current = self.revision(db, cart_id)
         prior = db.execute(
@@ -317,11 +416,13 @@ class Shop:
             db.execute("DELETE FROM shop_mission WHERE cart_id=?", (cart_id,))
             db.execute("DELETE FROM shop_item WHERE cart_id=?", (cart_id,))
         elif path in ("start", "normal"):
-            if db.execute("SELECT 1 FROM shop_game WHERE cart_id=?", (cart_id,)).fetchone():
+            has_game = db.execute("SELECT 1 FROM shop_game WHERE cart_id=?", (cart_id,)).fetchone()
+            if has_game and not switch_mode:
                 raise ShopError(409, "Exit the current game first.")
             if revision != current:
                 raise ShopError(409, "Cart changed. Please try again.")
             db.execute("DELETE FROM shop_mission WHERE cart_id=?", (cart_id,))
+            db.execute("DELETE FROM shop_game WHERE cart_id=?", (cart_id,))
             db.execute("INSERT INTO shop_game VALUES (?, ?)", (cart_id, secrets.token_hex(8)))
             if path == "start":
                 goal = self.new_mission() if preview is None else next(
@@ -362,12 +463,24 @@ class Shop:
             mission = snapshot["mission"]
             if mission:
                 mission = self.grade(mission, snapshot["items"])
-            db.execute("DELETE FROM shop_game WHERE cart_id=?", (cart_id,))
-            db.execute("DELETE FROM shop_mission WHERE cart_id=?", (cart_id,))
+                db.execute("DELETE FROM shop_game WHERE cart_id=?", (cart_id,))
+                db.execute("DELETE FROM shop_mission WHERE cart_id=?", (cart_id,))
+            raw_payment = data.get("payment")
+            payment = None
+            if isinstance(raw_payment, dict):
+                method = str(raw_payment.get("method") or "").strip()[:32]
+                label = str(raw_payment.get("label") or "").strip()[:64]
+                last4 = re.sub(r"\D", "", str(raw_payment.get("last4") or ""))[-4:]
+                cardholder = str(raw_payment.get("cardholder") or "").strip()[:64]
+                email = str(raw_payment.get("email") or "").strip()[:96]
+                if method or label:
+                    payment = dict(method=method or "card", label=label or "Online Payment",
+                                   last4=last4 or None, cardholder=cardholder or None, email=email or None)
             order_id = secrets.token_hex(8)
-            db.execute("INSERT INTO shop_order (id, cart_id, total_twd, items, mission_result) VALUES (?, ?, ?, ?, ?)",
+            db.execute("INSERT INTO shop_order (id, cart_id, total_twd, items, mission_result, payment) VALUES (?, ?, ?, ?, ?, ?)",
                        (order_id, cart_id, snapshot["total"], json.dumps(snapshot["items"], ensure_ascii=False),
-                        json.dumps(mission) if mission else None))
+                        json.dumps(mission) if mission else None,
+                        json.dumps(payment, ensure_ascii=False) if payment else None))
             db.execute("DELETE FROM shop_item WHERE cart_id = ?", (cart_id,))
             changed = True
 
@@ -397,8 +510,20 @@ class Shop:
 
     def route(self, environ):
         method, path = environ["REQUEST_METHOD"], environ["PATH_INFO"]
+        tour_path = path.rstrip("/") or "/"
+        if method == "GET" and tour_path in TOUR_PATHS:
+            return self.assets["/tour"]
         if method == "GET" and path in self.assets:
             return self.assets[path]
+        if method == "GET" and (path == "/slides" or path.startswith("/slides/")):
+            rel = path[len("/slides"):].lstrip("/") or "index.html"
+            target = (SLIDES_DIR / rel).resolve()
+            if not target.is_relative_to(SLIDES_DIR) or not target.is_file():
+                raise ShopError(404, "Slide asset not found.")
+            ctype = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if ctype.startswith(("text/", "application/javascript")):
+                ctype = f"{ctype}; charset=utf-8"
+            return ctype, target.read_bytes()
         if method == "GET" and (path in ("/", "/cart", "/fitting", "/checkout", "/links")
                                 or re.fullmatch(r"/add/[A-Za-z0-9.-]{1,96}", path)):
             return "text/html; charset=utf-8", self.page
@@ -408,19 +533,20 @@ class Shop:
                 raise ShopError(400, "Enter a question between 1 and 300 characters.")
             graph, chunks = self.graph, self.graph_chunks
             try:
-                query = parse_question(question, chunks, english=True)
+                query = parse_question(question, chunks, graph=graph, english=True)
             except ValueError:
                 raise ShopError(400, OUT_OF_SCOPE) from None
-            evidence, _ = retrieve_graph(graph, chunks, query)
+            evidence, paths = retrieve_graph(graph, chunks, query)
             intent = query["intent"]
             candidates = [chunk["data"] for chunk in evidence if chunk["kind"] == "style"]
             locations = location_rows(query, evidence)
-            if not candidates and intent not in ("price_limit", "color_styles", "camera_styles"):
+            if not candidates and intent not in ("price_limit", "color_styles", "camera_styles", "outfit"):
                 raise ShopError(400, OUT_OF_SCOPE)
             if intent in ("location", "category_location") and not any(row["cameras"] for row in locations):
                 raise ShopError(400, OUT_OF_SCOPE)
             if intent == "variant" and not any(chunk["kind"] == "variant" for chunk in evidence):
                 raise ShopError(400, OUT_OF_SCOPE)
+            groups, shared_views = outfit_groups(query, evidence, english=True) if intent == "outfit" else ([], [])
             styles = []
             if intent == "category":
                 styles = category_styles(query, candidates)
@@ -430,16 +556,21 @@ class Shop:
                 styles = sorted(candidates, key=lambda doc: (doc["price"], doc["code"]))
             elif intent == "price_extreme":
                 styles = extreme_styles(query, candidates)
-            return None, dict(answer=answer(query, evidence, show_positions=True),
+            return None, dict(answer=answer(query, evidence, show_positions=False),
+                              decomposition=explain_decomposition(graph, question, query, evidence, paths),
                               proof=rdf_proof(graph, evidence, query),
                               category=query.get("category"),
                               color=query["color_en"] if intent == "color_styles" else None,
                               styles=[dict(name=doc.get("name_en") or doc["code"], code=doc["code"],
                                            price=doc["price"] if intent in ("price_limit", "price_extreme") else None)
                                       for doc in styles],
+                              groups=groups,
+                              sharedViews=shared_views,
                               locations=locations)
         if method == "GET" and path == "/health":
             return None, {"status": "ok"}
+        if method == "GET" and path == "/api/graph":
+            return None, self.graph_overview
         if method == "GET" and path == "/api/catalog":
             return None, list(self.catalog.values())
         if method == "GET" and re.fullmatch(r"/api/options/[A-Za-z0-9.-]{1,96}", path):
@@ -467,6 +598,10 @@ class Shop:
         raise ShopError(404, "This page or action could not be found.")
 
     def __call__(self, environ, start_response):
+        raw_path = environ.get("PATH_INFO", "")
+        if environ.get("REQUEST_METHOD", "GET") == "GET" and raw_path == "/slides":
+            start_response("302 Found", [("Location", "/slides/"), ("Content-Length", "0")])
+            return [b""]
         status = 200
         try:
             content_type, body = self.route(environ)
@@ -482,9 +617,18 @@ class Shop:
         csp = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
                f"connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors {self.ancestors}")
         extra_headers = []
-        if status == 200 and environ["PATH_INFO"] == "/tour":
+        norm_path = raw_path.rstrip("/") or "/"
+        if status == 200 and norm_path in TOUR_PATHS:
             csp = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; "
-                   f"frame-src {TOUR_ORIGIN}; frame-ancestors 'self'")
+                   f"frame-src {TOUR_ORIGIN}")
+            extra_headers.append(("Permissions-Policy",
+                                  f'loopback-network=(self "{TOUR_ORIGIN}"), '
+                                  f'local-network-access=(self "{TOUR_ORIGIN}")'))
+        elif status == 200 and raw_path.startswith("/slides/"):
+            csp = ("default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+                   "font-src 'self' https://fonts.gstatic.com data:; script-src 'self' 'unsafe-inline'; "
+                   "img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; "
+                   f"frame-src 'self' http://localhost:8766 http://127.0.0.1:8766 {TOUR_ORIGIN}")
             extra_headers.append(("Permissions-Policy",
                                   f'loopback-network=(self "{TOUR_ORIGIN}"), '
                                   f'local-network-access=(self "{TOUR_ORIGIN}")'))
